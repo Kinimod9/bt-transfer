@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Bluetooth Files
+Name[de]=Bluetooth-Dateien
+Comment=Send files to a paired phone and see received files
+Comment[de]=Dateien ans gekoppelte Handy senden und empfangene Dateien ansehen
+# Path to bt_transfer_gui.py (README: "The window"). %F = files dropped on the icon.
+Exec=python3 -I /path/to/bt-transfer/bt_transfer_gui.py %F
+Icon=bluetooth
+Terminal=false
+Categories=Utility;GTK;
+Keywords=bluetooth;send;receive;phone;obex;
+StartupNotify=true

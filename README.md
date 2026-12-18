@@ -7,27 +7,34 @@
 </p>
 
 <p>
-  <sub><a href="#quick-start">Quick Start</a> · <a href="#sending">Sending</a> · <a href="#receiving">Receiving</a> · <a href="#how-it-works">How it works</a> · <a href="#security-notes">Security Notes</a> · <a href="#troubleshooting">Troubleshooting</a></sub>
+  <sub><a href="#quick-start">Quick Start</a> · <a href="#the-window">The Window</a> · <a href="#sending">Sending</a> · <a href="#receiving">Receiving</a> · <a href="#how-it-works">How it works</a> · <a href="#security-notes">Security Notes</a> · <a href="#troubleshooting">Troubleshooting</a></sub>
 </p>
 
 </div>
 
-**Two small Python scripts that send files to a phone and receive files from it over Bluetooth –
-from the terminal, without a desktop applet, using nothing but BlueZ and PyGObject.**
+**Send files to a phone and receive files from it over Bluetooth – from the terminal or from a
+small window, using nothing but BlueZ and PyGObject.**
 
 <table>
   <tr>
-    <td width="50%" valign="top">
+    <td width="33%" valign="top">
       <h3>📤 bt_send.py</h3>
       Sends one or more files to a <b>paired device</b>, picked by address or by part of its
       name. Shows progress, waits until the phone has accepted, and its <b>exit code tells you
       whether every file arrived</b> – handy in scripts.
     </td>
-    <td width="50%" valign="top">
+    <td width="33%" valign="top">
       <h3>📥 bt_receive.py</h3>
       Accepts files pushed from a phone and puts them into a folder. <b>Only paired devices</b>
       by default (a filter, see <a href="#security-notes">Security Notes</a>), <b>never overwrites</b> a file, and loses nothing when you send many photos at
       once. Runs as a systemd user service.
+    </td>
+    <td width="33%" valign="top">
+      <h3>🪟 bt_transfer_gui.py</h3>
+      A <b>small GTK window</b> for both: pick the device, choose or drop files, watch each file's
+      progress. A second tab switches the receiving service on and off and lists the newest
+      received files. English or German, following the system language.<br><br>
+      <a href="#the-window">→ The window</a>
     </td>
   </tr>
 </table>
@@ -48,6 +55,44 @@ python3 bt_receive.py                        # receive into ~/Bluetooth, Ctrl+C 
 
 Pair the phone first (system settings or `bluetoothctl`: `scan on`, `pair <address>`,
 `trust <address>`).
+
+## The Window
+
+<table>
+  <tr>
+    <td width="50%"><img src="./assets/screenshot-send.png" alt="Send tab: device, three files, one sent, one at 48 %"></td>
+    <td width="50%"><img src="./assets/screenshot-receive.png" alt="Receive tab: service on, folder, newest received files"></td>
+  </tr>
+</table>
+
+```bash
+python3 bt_transfer_gui.py                 # or with files: python3 bt_transfer_gui.py photo.jpg
+```
+
+- **Send:** choose the device, add files with *Choose files…* or by dragging them into the window,
+  press *Send* and accept on the phone. Each file shows *sent*, *declined or failed* (reason in
+  the tooltip) or *timed out*. *Cancel* stops the transfer. Sending runs `bt_send.py`, so the
+  window and the terminal behave the same.
+- **Receive:** shows whether the receiving service runs (switch = `systemctl --user start/stop`),
+  the target folder and the newest files; new files appear by themselves. Receiving itself is
+  done by the service – set it up first ([Run it as a service](#run-it-as-a-service)).
+- Needs **GTK 4.10 or newer** (`gir1.2-gtk-4.0`).
+
+Add it to the app menu (the `.desktop` file needs the full path):
+
+```bash
+cp io.github.kinimod9.BtTransfer.desktop ~/.local/share/applications/
+sed -i "s|/path/to/bt-transfer|$PWD|" ~/.local/share/applications/io.github.kinimod9.BtTransfer.desktop
+```
+
+Optional settings in `~/.config/bt-transfer/gui.json` (the last device is remembered by itself):
+
+```json
+{ "service": "bt-receive.service", "receive_dir": "~/Bluetooth" }
+```
+
+`receive_dir` is only needed if it differs from the service's `--dir`; `service` only if your
+unit has another name.
 
 ## Sending
 
@@ -212,7 +257,10 @@ left-over files and the sender check.
 
 ## Tested with
 
-- Ubuntu 26.04, BlueZ 5.85, Python 3.14, PyGObject 3.56, GLib 2.88
+- Ubuntu 26.04, BlueZ 5.85, Python 3.14, PyGObject 3.56, GLib 2.88, GTK 4.22
+- the window: on a headless GNOME Shell with a stand-in for `bt_send.py` (results per file,
+  cancel, service state, new files appearing); sending from the window to a real phone is
+  the same `bt_send.py` as above
 - an Android phone (Samsung Galaxy), paired and trusted: sending a file to it by part of its
   name, and receiving a photo from it with the default paired-devices check
 - the receive logic has been in daily use since November 2026 as a German-language predecessor

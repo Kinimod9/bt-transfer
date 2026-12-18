@@ -85,10 +85,11 @@ def human(n):
 class Sender:
     """One OPP session to one device; sends files one after another."""
 
-    def __init__(self, bus, mac, timeout):
+    def __init__(self, bus, mac, timeout, progress=5):
         self.bus = bus
         self.mac = mac
         self.timeout = timeout
+        self.progress_every = progress
         self.session = None
         self.status = {}     # transfer path -> last status seen in a signal
         self.progress = {}   # transfer path -> bytes transferred
@@ -180,7 +181,7 @@ class Sender:
 
         if self.status.get(transfer) not in ("complete", "error"):
             timer = GLib.timeout_add_seconds(self.timeout, too_long)
-            ticker = GLib.timeout_add_seconds(5, show)
+            ticker = GLib.timeout_add_seconds(self.progress_every, show)
             self.loop.run()
             GLib.source_remove(ticker)
             if not timed_out:
@@ -203,13 +204,15 @@ def parse_args(argv=None):
     p.add_argument("--timeout", type=int, default=120, metavar="S",
                    help="seconds to wait per file, including the time to accept it "
                         "on the phone (default: %(default)s)")
+    p.add_argument("--progress", type=int, default=5, metavar="S",
+                   help="show progress every S seconds (default: %(default)s)")
     p.add_argument("device", nargs="?", help="Bluetooth address or part of the device name")
     p.add_argument("files", nargs="*", help="files to send")
     args = p.parse_args(argv)
     if not args.list and (not args.device or not args.files):
         p.error("give a device and at least one file (or --list)")
-    if args.timeout < 1:
-        p.error("--timeout must be at least 1")
+    if args.timeout < 1 or args.progress < 1:
+        p.error("--timeout and --progress must be at least 1")
     return args
 
 
@@ -243,7 +246,7 @@ def main(argv=None):
         return 2
 
     bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    sender = Sender(bus, mac, args.timeout)
+    sender = Sender(bus, mac, args.timeout, args.progress)
     failed = 0
     try:
         try:
