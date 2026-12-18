@@ -136,6 +136,17 @@ class HelperTest(unittest.TestCase):
         self.assertEqual(rx.sender_allowed(None, set(), True, paired)[0], True)
         self.assertEqual(rx.sender_allowed(mac, set(), False, lambda: None)[0], False)
 
+    def test_any_device_setting(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "receive.json")
+            self.assertFalse(rx.any_device_setting(path))  # missing -> safe default
+            for text, expected in (('{"accept_from_any_device": true}', True),
+                                   ('{"accept_from_any_device": false}', False),
+                                   ('{"accept_from_any_device": "yes"}', False),
+                                   ('[true]', False), ('{broken', False), ('', False)):
+                write(path, text.encode())
+                self.assertEqual(rx.any_device_setting(path), expected, text)
+
     def test_find_device(self):
         devices = [("12:34:56:AB:CD:EF", "Kim's Phone", True), ("66:77:88:99:AA:BB", "Gamepad", False)]
         self.assertEqual(tx.find_device("phone", devices), "12:34:56:AB:CD:EF")

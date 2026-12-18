@@ -32,6 +32,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import bt_receive  # noqa: E402
 import bt_send  # noqa: E402
 
 SEND = os.path.join(HERE, "bt_send.py")
@@ -93,6 +94,11 @@ GERMAN = {
     "%d files received": "%d Dateien empfangen",
     "today": "heute",
     "Could not switch the service: %s": "Dienst ließ sich nicht schalten: %s",
+    "Accept from all devices": "Von allen Geräten annehmen",
+    "off – only paired devices (safer)": "aus – nur gekoppelte Geräte (sicherer)",
+    "on – strangers nearby can send files too": "an – auch fremde Geräte in der Nähe können Dateien schicken",
+    "always on (--any in the service)": "immer an (--any im Dienst)",
+    "Could not save the setting: %s": "Einstellung ließ sich nicht speichern: %s",
 }
 LANG = "en"
 
@@ -147,20 +153,44 @@ def systemctl(*args):
         return -1, ""
 
 
-def dir_from_service(unit):
-    """--dir of the service's command line, or None."""
+def service_args(unit):
+    """The service's command line as a list ([] if unknown)."""
     _, out = systemctl("show", "-p", "ExecStart", "--value", unit)
     m = re.search(r"argv\[\]=([^;]*)", out)
     try:
-        args = shlex.split(m.group(1)) if m else []
+        return shlex.split(m.group(1)) if m else []
     except ValueError:
-        return None
+        return []
+
+
+def option(args, name):
+    """Value of --name X / --name=X in args, or None."""
     for i, a in enumerate(args):
-        if a == "--dir" and i + 1 < len(args):
+        if a == name and i + 1 < len(args):
             return args[i + 1]
-        if a.startswith("--dir="):
-            return a[6:]
+        if a.startswith(name + "="):
+            return a[len(name) + 1:]
     return None
+
+
+def dir_from_service(unit):
+    """--dir of the service's command line, or None."""
+    return option(service_args(unit), "--dir")
+
+
+def save_any_device(path, on):
+    """Writes {"accept_from_any_device": on} for bt_receive.py (other keys are kept)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.loads(f.read(65536))
+        data = data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        data = {}
+    data["accept_from_any_device"] = bool(on)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    os.replace(path + ".tmp", path)
 
 
 def label(text="", *css, xalign=0.0, wrap=False):
@@ -623,6 +653,13 @@ class Window(Adw.ApplicationWindow):
         folder.add_suffix(opener)
         folder.set_activatable_widget(opener)
         service.add(folder)
+        # "Accept from all devices": only for bt_receive.py services (it reads the settings file)
+        self.any_row = Adw.SwitchRow(title=tr("Accept from all devices"), visible=False)
+        self.any_icon = icon("security-high-symbolic")
+        self.any_row.add_prefix(self.any_icon)
+        self.any_row.connect("notify::active", self.on_any_switch)
+        self.settings_path = bt_receive.SETTINGS
+        service.add(self.any_row)
         page.append(service)
 
         files = Adw.PreferencesGroup(title=tr("Newest files"))
@@ -665,8 +702,9 @@ class Window(Adw.ApplicationWindow):
         self.service_icon.set_from_icon_name("bluetooth-active-symbolic" if state == "active"
                                              else "bluetooth-disabled-symbolic")
         set_style(self.service_icon, "accent" if state == "active" else None)
-        folder = os.path.expanduser(self.cfg.get("receive_dir") or
-                                    (dir_from_service(unit) if installed else None) or "~/Bluetooth")
+        args = service_args(unit) if installed else []
+        self.show_any_setting(args)
+        folder = os.path.expanduser(self.cfg.get("receive_dir") or option(args, "--dir") or "~/Bluetooth")
         if folder != self.receive_dir:
             self.receive_dir = folder
             home = os.path.expanduser("~")
@@ -676,6 +714,34 @@ class Window(Adw.ApplicationWindow):
             self.seen = None
             self.watch_folder()
             self.list_received()
+
+    def show_any_setting(self, args):
+        """Switch 'accept from all devices' as the service will see it."""
+        uses_receiver = any(os.path.basename(a) == "bt_receive.py" for a in args)
+        self.any_row.set_visible(uses_receiver)
+        if not uses_receiver:
+            return
+        self.settings_path = os.path.expanduser(option(args, "--settings") or bt_receive.SETTINGS)
+        fixed = "--any" in args
+        on = fixed or bt_receive.any_device_setting(self.settings_path)
+        self.updating_switch = True
+        self.any_row.set_active(on)
+        self.any_row.set_sensitive(not fixed)
+        self.updating_switch = False
+        self.any_row.set_subtitle(tr("always on (--any in the service)") if fixed else
+                                  tr("on – strangers nearby can send files too") if on else
+                                  tr("off – only paired devices (safer)"))
+        self.any_icon.set_from_icon_name("security-low-symbolic" if on else "security-high-symbolic")
+        set_style(self.any_icon, "warning" if on else None, choices=("warning",))
+
+    def on_any_switch(self, row, _pspec):
+        if self.updating_switch:
+            return
+        try:
+            save_any_device(self.settings_path, row.get_active())
+        except OSError as e:
+            self.toast(tr("Could not save the setting: %s") % e.strerror)
+        self.refresh_service()
 
     def watch_folder(self):
         if self.monitor is not None:

@@ -75,8 +75,10 @@ python3 bt_transfer_gui.py                 # or with files: python3 bt_transfer_
   window and the terminal behave the same. Newly paired devices appear by themselves.
 - **Receive:** shows whether the receiving service runs (switch = `systemctl --user start/stop`),
   the target folder and the newest files; new files appear by themselves, and while the *Send*
-  tab is open a short message tells you that something arrived. Receiving itself is done by the
-  service – set it up first ([Run it as a service](#run-it-as-a-service)).
+  tab is open a short message tells you that something arrived. A second switch, *Accept from
+  all devices*, lets strangers send too (off by default; see [Security Notes](#security-notes)).
+  Receiving itself is done by the service – set it up first
+  ([Run it as a service](#run-it-as-a-service)).
 - **Colours:** blue for actions and progress, green for success, red only for errors – the same
   on every system accent colour, in light and dark mode.
 - Needs **GTK 4.12+ and libadwaita 1.6+** (Debian/Ubuntu: `sudo apt install gir1.2-adw-1`).
@@ -132,7 +134,7 @@ device could not be reached · **2** wrong usage (no such file, no matching devi
 ## Receiving
 
 ```text
-bt_receive.py [--dir DIR] [--allow MAC ...] [--any] [--cache-dir DIR]
+bt_receive.py [--dir DIR] [--allow MAC ...] [--any] [--settings FILE] [--cache-dir DIR]
 ```
 
 | Option | Meaning |
@@ -140,6 +142,7 @@ bt_receive.py [--dir DIR] [--allow MAC ...] [--any] [--cache-dir DIR]
 | `--dir DIR` | where received files go (default `~/Bluetooth`) |
 | `--allow MAC` | accept only from this device **instead of** all paired devices (it need not be paired); repeat for several devices |
 | `--any` | accept from **every** device that can connect – not recommended |
+| `--settings FILE` | `{"accept_from_any_device": true}` in this file works like `--any`; read for every push, so it can be switched on and off without a restart – the window's *Accept from all devices* switch writes it (default `~/.config/bt-transfer/receive.json`; missing or unreadable = off) |
 | `--cache-dir DIR` | obexd's own receive folder (default `~/.cache/obexd`; only change it if obexd runs with `--root`) |
 
 Without `--allow` or `--any`, files are accepted from **devices paired with this computer**,
@@ -225,7 +228,8 @@ real-world failures to find:
 - **Default: paired devices.** Every paired device may send files – think of who you paired
   with. `--allow` accepts only the devices you name instead (they need not be paired).
 - **`--any` accepts files from strangers** who can connect while your Bluetooth is on. Only use
-  it briefly, if at all.
+  it briefly, if at all. The same goes for the window's *Accept from all devices* switch (it
+  writes `~/.config/bt-transfer/receive.json`): switch it off again when you are done.
 - Received files are **not checked**: a `.sh` or `.desktop` file arrives like a photo. Open
   unknown files with care.
 - File names from the sender are reduced to a plain name (no `../`), so nothing is written
@@ -262,8 +266,8 @@ left-over files and the sender check.
 
 - Ubuntu 26.04, BlueZ 5.85, Python 3.14, PyGObject 3.56, GLib 2.88, GTK 4.22
 - the window (libadwaita 1.9): on a headless GNOME Shell with a stand-in for `bt_send.py`
-  (results per file, cancel, service state, new files appearing, light and dark mode); sending
-  from the window to a real phone uses the same `bt_send.py` as above
+  (results per file, cancel, service state, new files appearing, the *all devices* switch,
+  light and dark mode)
 - an Android phone (Samsung Galaxy), paired and trusted: sending a file to it by part of its
   name, and receiving a photo from it with the default paired-devices check
 - the receive logic has been in daily use since November 2026 as a German-language predecessor

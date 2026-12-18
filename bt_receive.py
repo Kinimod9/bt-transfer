@@ -9,7 +9,10 @@ from obexd's cache directory (~/.cache/obexd) to a folder of your choice
 
 By default only files from PAIRED devices are accepted (checked via bluetoothd
 on the system bus). Use --allow to accept only the devices you name instead,
-or --any to accept from every device that can connect. This is a filter, not
+or --any to accept from every device that can connect. --any can also be switched
+on and off while running, through a settings file (--settings, default
+~/.config/bt-transfer/receive.json: {"accept_from_any_device": true}); the window
+bt_transfer_gui.py has a switch for it. This is a filter, not
 authentication: BlueZ runs Object Push without authentication, so the sender
 address is not proven (see README, Security Notes).
 
@@ -39,7 +42,7 @@ Output (journalctl --user -u bt-receive when run as a service):
   REJECT: <device> ...              sender not allowed, push refused
   ERROR: ...                        something went wrong, the file is kept
 
-Usage:  bt_receive.py [--dir DIR] [--allow MAC ...] [--any] [--cache-dir DIR]
+Usage:  bt_receive.py [--dir DIR] [--allow MAC ...] [--any] [--settings FILE] [--cache-dir DIR]
 Needs:  python3-gi (PyGObject), BlueZ with obexd (package bluez-obexd on some
         distributions), a session D-Bus.
 """
@@ -47,6 +50,7 @@ import argparse
 import dataclasses
 import errno
 import hashlib
+import json
 import os
 import shutil
 import sys
@@ -59,6 +63,10 @@ except ImportError:  # lets the core logic be tested without PyGObject
 
 TARGET = os.path.expanduser("~/Bluetooth")
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "obexd")
+# {"accept_from_any_device": true} here = like --any; read for every push, so a change
+# (e.g. by the switch in bt_transfer_gui.py) applies without a restart.
+SETTINGS = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"),
+                        "bt-transfer", "receive.json")
 SETTLE_TIME = 15.0    # a left-over file must be unchanged this long
 RETRY_AFTER = 300.0   # after a failure to store a file, try again in 5 min
 FINAL = ("complete", "error")
@@ -443,6 +451,17 @@ def paired_devices():
     return found
 
 
+def any_device_setting(path=SETTINGS):
+    """True only if the settings file says {"accept_from_any_device": true}.
+    Missing, unreadable or broken file: False = the safe default."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.loads(f.read(65536))
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and data.get("accept_from_any_device") is True
+
+
 def sender_allowed(sender, allow, any_device, paired=paired_devices):
     """(allowed?, reason). allow: set of addresses from --allow (may be empty)."""
     if any_device:
@@ -469,6 +488,9 @@ def parse_args(argv=None):
                         "(default: all paired devices)")
     p.add_argument("--any", action="store_true",
                    help="accept files from ANY device that can connect (not recommended)")
+    p.add_argument("--settings", default=SETTINGS, metavar="FILE",
+                   help='{"accept_from_any_device": true} in this file acts like --any, '
+                        "checked for every push (default: %(default)s)")
     p.add_argument("--cache-dir", default=CACHE,
                    help="obexd's receive folder (default: %(default)s)")
     args = p.parse_args(argv)
@@ -502,8 +524,9 @@ def main(argv=None):
         try:
             path = params.unpack()[0]
             try:
-                sender = None if args.any else sender_of(bus, path)
-                ok, why = sender_allowed(sender, args.allow, args.any)
+                any_now = args.any or any_device_setting(args.settings)
+                sender = None if any_now else sender_of(bus, path)
+                ok, why = sender_allowed(sender, args.allow, any_now)
             except Exception as err:
                 sender, ok, why = None, False, "sender check failed: %r" % (err,)
             if not ok:
@@ -547,6 +570,9 @@ def main(argv=None):
         sys.exit("Could not register the agent: %s" % e)
     who = ("ANY device" if args.any else
            ", ".join(sorted(args.allow)) if args.allow else "paired devices")
+    if not args.any:
+        who += " (ANY device while %s says so%s)" % (
+            args.settings, ", as it does now" if any_device_setting(args.settings) else "")
     print("Ready. Files from %s go to %s" % (who, target), flush=True)
     loop = GLib.MainLoop()
     # If obexd vanishes, the registration is gone (see obexd_gone). If it is
