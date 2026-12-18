@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 185" width="880" height="185" role="img" aria-label="bt-transfer — Send and receive files over Bluetooth on Linux">
+  <defs>
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#161b22"/>
+      <stop offset="100%" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="topBarBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#0b0f14"/>
+    </linearGradient>
+    <radialGradient id="titleGlow" cx="50%" cy="62%" r="48%">
+      <stop offset="0%" stop-color="#58a6ff" stop-opacity="0.13"/>
+      <stop offset="45%" stop-color="#3fb950" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#0d1117" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="cardClip">
+      <rect x="1" y="1" width="878" height="183" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect x="1" y="1" width="878" height="183" fill="url(#cardBg)"/>
+    <rect x="1" y="42" width="878" height="142" fill="url(#titleGlow)"/>
+
+    <!-- Vehicle status bar -->
+    <rect x="1" y="1" width="878" height="41" fill="url(#topBarBg)"/>
+    <line x1="1" y1="42" x2="879" y2="42" stroke="#21262d" stroke-width="1"/>
+
+    <!-- Left: device indicator -->
+    <circle cx="24" cy="21.5" r="4.5" fill="#58a6ff" fill-opacity="0.18"/>
+    <circle cx="24" cy="21.5" r="2.5" fill="#58a6ff"/>
+    <text x="36" y="25.5" fill="#c9d1d9" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">BlueZ · obexd · OPP</text>
+
+    <!-- Right: two status chips -->
+    <rect x="600" y="10" width="124" height="23" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <circle cx="613" cy="21.5" r="3" fill="#3fb950"/>
+    <text x="623" y="25.5" fill="#e6edf3" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="500">SEND · 100 %</text>
+
+    <rect x="732" y="10" width="128" height="23" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+    <circle cx="745" cy="21.5" r="3" fill="#3fb950"/>
+    <text x="755" y="25.5" fill="#e6edf3" font-family="'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="500">RECEIVE · ON</text>
+
+    <!-- Hero title & subtitle -->
+    <text x="440" y="110" text-anchor="middle" fill="#f0f6fc" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.8">bt-transfer</text>
+    <text x="440" y="142" text-anchor="middle" fill="#8b949e" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="400" letter-spacing="0.1">Send and receive files over Bluetooth on Linux – no GUI needed</text>
+  </g>
+
+  <rect x="1" y="1" width="878" height="183" rx="14" fill="none" stroke="#30363d" stroke-width="1"/>
+</svg>

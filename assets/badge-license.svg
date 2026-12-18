@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 107 26" width="107" height="26" role="img" aria-label="MIT License">
+  <defs>
+    <clipPath id="pillClip">
+      <rect x="0.5" y="0.5" width="106" height="25" rx="12.5"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#pillClip)">
+    <rect x="0.5" y="0.5" width="106" height="25" rx="12.5" fill="#161b22"/>
+    <line x1="12" y1="1.5" x2="95" y2="1.5" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1"/>
+  </g>
+  <rect x="0.5" y="0.5" width="106" height="25" rx="12.5" fill="none" stroke="#30363d" stroke-width="1"/>
+  <circle cx="15" cy="13" r="3" fill="#8b949e"/>
+  <text x="25" y="17" fill="#c9d1d9" font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="500">MIT License</text>
+</svg>

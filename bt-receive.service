@@ -1,0 +1,23 @@
+# systemd user service for bt_receive.py
+# Install:  cp bt_receive.py ~/.local/bin/ && chmod +x ~/.local/bin/bt_receive.py
+#           cp bt-receive.service ~/.config/systemd/user/
+#           systemctl --user daemon-reload && systemctl --user enable --now bt-receive
+# Log:      journalctl --user -u bt-receive -f
+[Unit]
+Description=Receive files over Bluetooth (OBEX Object Push)
+# obexd is the service we register with as its agent.
+Wants=obex.service
+After=obex.service
+
+[Service]
+Type=simple
+# Add options here, e.g. --dir %h/Downloads/Bluetooth or --allow AA:BB:CC:DD:EE:FF
+ExecStart=/usr/bin/python3 %h/.local/bin/bt_receive.py
+# The script exits when obexd restarts (obexd forgets its agent): start again.
+Restart=always
+RestartSec=5
+# Exit code 3: another obexd agent is registered - restarting would not help.
+RestartPreventExitStatus=3
+
+[Install]
+WantedBy=default.target
