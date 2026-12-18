@@ -269,7 +269,9 @@ left-over files and the sender check.
   (results per file, cancel, service state, new files appearing, the *all devices* switch,
   light and dark mode)
 - an Android phone (Samsung Galaxy), paired and trusted: sending a file to it by part of its
-  name, and receiving a photo from it with the default paired-devices check
+  name, from the terminal and from the window; receiving photos from it with the default
+  paired-devices check, also with `bt_receive.py` running as the systemd user service; the
+  window's service switch stopping and starting that service
 - the receive logic has been in daily use since November 2026 as a German-language predecessor
   of this script (without the sender check, which is new here). This version was also run against
   a simulated obexd on a private D-Bus – batches, duplicate names, left-over files, hanging
