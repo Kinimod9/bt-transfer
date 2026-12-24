@@ -1,3 +1,7 @@
+<p align="right">
+  <a href="README.md"><img src="./assets/lang-en-active.svg" alt="English" width="88" height="26"></a>&nbsp;<a href="README.de.md"><img src="./assets/lang-de.svg" alt="Deutsch" width="92" height="26"></a>
+</p>
+
 <div align="center">
 
 <img src="./assets/banner.svg" alt="bt-transfer — Send and receive files over Bluetooth on Linux" width="100%">
