@@ -277,6 +277,10 @@ left-over files and the sender check.
   a simulated obexd on a private D-Bus – batches, duplicate names, left-over files, hanging
   transfers, obexd restarts, refused senders; that test harness is not part of this repository
 
+## About
+
+Built by [Kinimod9](https://github.com/Kinimod9) with the help of **Claude** (Anthropic).
+
 ## License
 
 [MIT](LICENSE)
